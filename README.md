@@ -30,18 +30,8 @@ python3 run_totem.py --data path/to/data.csv --mode multi --vqvae models/finetun
 
 `train_totem.py` writes intermediate checkpoints to `models/` during training and saves the final weights (`best_vqvae.pt`, `finetuned_vqvae.pt`, `best_transformer.pt`) to `--save_dir` (default `models`), and accepts `--batch_size`, `--lr`, and `--weight_decay`. `run_totem.py` loads `models/best_vqvae.pt` and `models/best_transformer.pt` by default unless `--vqvae` and `--transformer` are set, and supports `--temps`, `--top_k`, `--samples`, and `--plot_dir`.
 
-**Status on this branch:** `--mode vqvae` and `--mode finetune` invoke cleanly, whereas `--mode transformer` (`train_transformer` references `y` without unpacking and returns `(transformer, metrics)`) and `run_totem.py` forecast decoding (`decode_forecast` passes `revin_stats` where `means` is expected) are unrunnable on this revision.
+**Known issues:** `--mode vqvae` and `--mode finetune` invoke cleanly, whereas `--mode transformer` (`train_transformer` references `y` without unpacking and returns `(transformer, metrics)`) and `run_totem.py` forecast decoding (`--temps` defaults to `[0.0, 0.5, 1.0]`, dividing by `0` in `NanoGPT.generate`; `VQVAE.decode` transposes `quantized` before `Decoder._conv_1` when `steps != EMBEDDING_DIM`; and passing `revin_stats` without `stds` skips RevIN denormalization) fail or misbehave as shipped.
 
 ## Configuration
 
-`config.py` auto-selects `mps`, `cuda`, or `cpu` and exposes editable model and training hyperparameters:
-
-- VQ-VAE: `CODEBOOK_SIZE = 256`, `EMBEDDING_DIM = 64`, `COMPRESSION_FACTOR = 4`, `COMMITMENT_COST = 1.5`
-- NanoGPT: `CONTEXT_LENGTH = 96`, `OUT_LENGTH = 24`, `MODEL_DIM = 128`, `NUM_HEADS = 4`, `NUM_LAYERS = 6`
-- Training: `EPOCHS = 5`, `LR = 1e-4`, `WEIGHT_DECAY = 1e-4`, `BATCH_SIZE = 32` (`16` on CPU)
-
-## References
-
-- Kim, T., et al. (2021). *Reversible Instance Normalization for Accurate Time-Series Forecasting against Distribution Shift*.
-- van den Oord, A., Vinyals, O., & Kavukcuoglu, K. (2017). *Neural Discrete Representation Learning*.
-- Vaswani, A., et al. (2017). *Attention Is All You Need*.
+`config.py` auto-selects `mps`, `cuda`, or `cpu` (with `BATCH_SIZE = 32`, or `16` on CPU) and defines VQ-VAE, `NanoGPT`, and training hyperparameters.
