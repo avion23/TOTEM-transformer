@@ -12,7 +12,7 @@ pip install torch numpy pandas tqdm matplotlib
 
 ## Usage
 
-Training runs in two stages: first fit (and optionally EMA-fine-tune) the VQ-VAE tokenizer, then train `NanoGPT` on the resulting discrete token sequences. Pass `--data PATH` explicitly to a CSV containing `midprice` or `close`, with optional `volume` and `reward` columns (`--feature_mode single` uses only the primary price column; `multi` uses up to 3 columns).
+Training runs in two stages: first fit (and optionally EMA-fine-tune) the VQ-VAE tokenizer, then train `NanoGPT` on the resulting discrete token sequences. Pass `--data PATH` explicitly to a CSV: default `--feature_mode multi` (`in_channels=3`) expects all 3 columns (`midprice` or `close`, `volume`, `reward`), whereas price-only CSVs must pass `--feature_mode single` (`in_channels=1`).
 
 ```bash
 # 1. Train VQ-VAE (--feature_mode single|multi)
@@ -28,7 +28,9 @@ python3 train_totem.py --mode transformer --data path/to/data.csv --feature_mode
 python3 run_totem.py --data path/to/data.csv --mode multi --vqvae models/finetuned_vqvae.pt --transformer models/best_transformer.pt --steps 30 --analyze --analyze_recon --plot
 ```
 
-`train_totem.py` writes checkpoints to `models/` (`best_vqvae.pt`, `finetuned_vqvae.pt`, `best_transformer.pt`; override with `--save_dir`) and accepts `--batch_size`, `--lr`, and `--weight_decay`. `run_totem.py` loads `models/best_vqvae.pt` and `models/best_transformer.pt` by default unless `--vqvae` and `--transformer` are set, and supports `--temps`, `--top_k`, `--samples`, and `--plot_dir`.
+`train_totem.py` writes intermediate checkpoints to `models/` during training and saves the final weights (`best_vqvae.pt`, `finetuned_vqvae.pt`, `best_transformer.pt`) to `--save_dir` (default `models`), and accepts `--batch_size`, `--lr`, and `--weight_decay`. `run_totem.py` loads `models/best_vqvae.pt` and `models/best_transformer.pt` by default unless `--vqvae` and `--transformer` are set, and supports `--temps`, `--top_k`, `--samples`, and `--plot_dir`.
+
+**Status on this branch:** `--mode vqvae` and `--mode finetune` invoke cleanly, whereas `--mode transformer` (`train_transformer` references `y` without unpacking and returns `(transformer, metrics)`) and `run_totem.py` forecast decoding (`decode_forecast` passes `revin_stats` where `means` is expected) are unrunnable on this revision.
 
 ## Configuration
 
